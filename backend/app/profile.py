@@ -77,6 +77,15 @@ def save_form(body: FormBody, user: User = Depends(current_user), db: Session = 
     return {"ok": True}
 
 
+@router.get("/suggest-targets")
+def suggest_targets_ep(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Pre-fills the job-targets step from the resume."""
+    from .ai import suggest_targets
+    p = ensure_profile(db, user)
+    r = db.query(Resume).filter_by(user_id=user.id).order_by(Resume.id.desc()).first()
+    return suggest_targets(p.data or {}, r.text if r else "")
+
+
 class PrefsBody(BaseModel):
     preferences: dict
 
@@ -94,16 +103,117 @@ class JDsBody(BaseModel):
     target_jds: list
 
 
+JD_KEYS = ("url", "text", "company", "title", "compensation", "location", "source", "fetched_at", "cache_key")
+
+
 @router.put("/target-jds")
 def save_jds(body: JDsBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    jds = [j for j in body.target_jds if (j.get("text") or "").strip()]
+    jds = []
+    for j in body.target_jds:
+        j = {k: (j.get(k) or "").strip() if isinstance(j.get(k), str) else (j.get(k) or "") for k in JD_KEYS}
+        if not j["text"] and j["url"]:
+            fetched = fetch_jd(j["url"])
+            j.update({k: fetched[k] for k in ("text", "cache_key", "fetched_at", "source")})
+            j["title"] = j["title"] or fetched.get("title", "")
+            j["company"] = j["company"] or fetched.get("company", "")
+        if j["text"]:
+            if not j.get("source"):
+                j["source"] = "pasted"
+            jds.append(j)
     if not 1 <= len(jds) <= 3:
-        raise HTTPException(400, "give 1 to 3 target job descriptions")
+        raise HTTPException(400, "give 1 to 3 target job descriptions (a URL we can read, or the pasted text)")
     p = ensure_profile(db, user)
     p.target_jds = jds
     u = db.get(User, user.id)
     u.onboarding_step = max(u.onboarding_step, 4)
     return {"ok": True}
+
+
+JD_CACHE = settings.UPLOAD_DIR.parent / "jd_cache"
+JD_CACHE.mkdir(parents=True, exist_ok=True)
+
+
+def _html_to_text(html: str) -> str:
+    """Small, dependency-free HTML to text: drops scripts/styles/nav, keeps block breaks."""
+    import html as _h
+    html = re.sub(r"(?is)<(script|style|noscript|svg|header|footer|nav)[^>]*>.*?</\1>", " ", html)
+    html = re.sub(r"(?i)<br\s*/?>|</(p|div|li|h[1-6]|tr|section|article)>", "\n", html)
+    text = re.sub(r"(?s)<[^>]+>", " ", html)
+    text = _h.unescape(text)
+    text = re.sub(r"[ \t\r\f\v]+", " ", text)
+    text = re.sub(r"\n\s*\n+", "\n", text)
+    return text.strip()
+
+
+def _guess_title(html: str, text: str) -> str:
+    m = re.search(r"(?is)<meta[^>]+property=[\"']og:title[\"'][^>]+content=[\"']([^\"']+)", html) or re.search(r"(?is)<h1[^>]*>(.*?)</h1>", html) or re.search(r"(?is)<title[^>]*>(.*?)</title>", html)
+    t = re.sub(r"(?s)<[^>]+>", " ", m.group(1)).strip() if m else ""
+    return re.sub(r"\s+", " ", t)[:120]
+
+
+def fetch_jd(url: str) -> dict:
+    """Downloads a JD page, extracts text, caches it under data/jd_cache/<sha>.txt. Returns text, title guess, cache_key."""
+    import hashlib
+    import httpx
+    url = url.strip()
+    if not re.match(r"^https?://", url):
+        raise HTTPException(400, "the JD link must start with http:// or https://")
+    key = hashlib.sha256(url.encode()).hexdigest()[:24]
+    cached = JD_CACHE / f"{key}.txt"
+    meta = JD_CACHE / f"{key}.json"
+    if cached.exists() and meta.exists():
+        import json
+        m = json.loads(meta.read_text())
+        return {"text": cached.read_text(), "title": m.get("title", ""), "company": m.get("company", ""), "cache_key": key,
+                "fetched_at": m.get("fetched_at", ""), "source": "url-cache", "url": url}
+    try:
+        r = httpx.get(url, follow_redirects=True, timeout=20,
+                      headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+                               "Accept": "text/html,application/xhtml+xml,*/*;q=0.8", "Accept-Language": "en-IN,en;q=0.9"})
+    except Exception as e:
+        raise HTTPException(502, f"could not reach that link ({type(e).__name__}); paste the JD text instead")
+    if r.status_code >= 400:
+        raise HTTPException(502, f"the site answered HTTP {r.status_code}; paste the JD text instead")
+    ctype = r.headers.get("content-type", "")
+    html = r.text if "html" in ctype or r.text.lstrip().startswith("<") else ""
+    text = _html_to_text(html) if html else r.text
+    if len(text) < 200:
+        raise HTTPException(422, "that page has too little readable text (it may need sign-in or render with JavaScript); paste the JD text instead")
+    # Many sites put the JD inside JSON-LD JobPosting; prefer it when present
+    company = ""
+    m = re.search(r'(?is)<script[^>]+application/ld\+json[^>]*>(.*?)</script>', html or "")
+    if m:
+        try:
+            import json
+            data = json.loads(m.group(1))
+            items = data if isinstance(data, list) else [data]
+            for it in items:
+                if isinstance(it, dict) and it.get("@type") == "JobPosting":
+                    desc = _html_to_text(it.get("description", "")) if it.get("description") else ""
+                    if len(desc) > 200:
+                        text = desc
+                    company = (it.get("hiringOrganization") or {}).get("name", "") if isinstance(it.get("hiringOrganization"), dict) else ""
+                    break
+        except Exception:
+            pass
+    text = text[:30000]
+    title = _guess_title(html, text) if html else ""
+    import json
+    fetched_at = datetime.utcnow().isoformat() + "Z"
+    cached.write_text(text)
+    meta.write_text(json.dumps({"url": url, "title": title, "company": company, "fetched_at": fetched_at, "chars": len(text)}))
+    return {"text": text, "title": title, "company": company, "cache_key": key, "fetched_at": fetched_at, "source": "url", "url": url}
+
+
+class JDFetchBody(BaseModel):
+    url: str
+
+
+@router.post("/jd-fetch")
+def jd_fetch(body: JDFetchBody, user: User = Depends(current_user)):
+    """Pulls the JD text from a link so the user can review it before saving. Cached on disk by URL."""
+    r = fetch_jd(body.url)
+    return {**r, "preview": r["text"][:1200], "chars": len(r["text"])}
 
 
 class NotifyBody(BaseModel):

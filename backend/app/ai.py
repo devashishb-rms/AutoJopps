@@ -77,12 +77,49 @@ def heuristic_resume(text: str):
     m = re.search(r"\b(IIT|IIM|NIT|BITS|University|Institute)[^\n,]{0,60}", text)
     if m:
         d["education"] = [{"degree": "", "institute": m.group(0).strip(), "year": ""}]
+    cities = ["New Delhi", "Delhi", "Gurugram", "Gurgaon", "Noida", "Bengaluru", "Bangalore", "Hyderabad", "Pune", "Mumbai", "Chennai", "Kolkata", "Ahmedabad", "Chandigarh", "Jaipur", "Kochi", "Indore", "Remote"]
+    head = "\n".join(lines[:6])
+    for c in cities:
+        if re.search(r"\b" + re.escape(c) + r"\b", head, re.I):
+            d["location"] = c
+            break
+    m = re.search(r"(?im)^(?:[A-Za-z /&-]+?),\s*([A-Z][A-Za-z0-9&.' -]{2,40}?)\s*\((20\d{2})\s*[-\u2013]\s*(20\d{2}|present|current|till date)\)", text)
+    if m:
+        d["current_company"] = m.group(1).strip()
     d["headline"] = d["current_designation"] or (d["skills"][0].title() + " professional" if d["skills"] else "")
     d["summary"] = " ".join(lines[1:4])[:300]
     for k in ("name", "email", "phone", "skills", "total_experience_years"):
         d["confidence"][k] = 0.6 if d.get(k) else 0.1
     d["confidence"]["_parser"] = "heuristic"
     return d
+
+
+def suggest_targets(profile_data: dict, resume_text: str = ""):
+    """Suggests job targets from the parsed resume: titles, locations, companies, CTC range. Claude if available, else rules."""
+    pd = profile_data or {}
+    ctc = float(pd.get("current_ctc_lpa") or 0)
+    base = {
+        "designations": [d for d in [pd.get("current_designation") or pd.get("headline") or ""] if d],
+        "locations": [l for l in [pd.get("location") or ""] if l] + ["Remote"],
+        "companies": [],
+        "exclude_companies": [c for c in [pd.get("current_company") or ""] if c],
+        "salary_min_lpa": round(ctc * 1.2) if ctc else 0,
+        "salary_max_lpa": round(ctc * 1.6) if ctc else 0,
+        "experience_years": pd.get("total_experience_years") or 0,
+        "by": "rules",
+    }
+    data, used = ask_json(
+        "From this candidate profile and resume, suggest job-search targets in India. Return JSON {designations: [3-5 realistic next-step titles], "
+        "locations: [cities from the resume plus 'Remote'], companies: [5-8 companies that hire this profile], exclude_companies: [current employer], "
+        "salary_min_lpa: number (about 20% above current CTC), salary_max_lpa: number (about 60% above), experience_years: number}. Only facts supported by the input.",
+        f"Profile: {json.dumps(pd)[:3000]}\nResume: {(resume_text or '')[:6000]}", 600)
+    if used and data and "designations" in data and "_error" not in data:
+        out = {**base, **{k: v for k, v in data.items() if k in base}}
+        out["by"] = "claude"
+        if not out.get("salary_min_lpa") and ctc:
+            out["salary_min_lpa"], out["salary_max_lpa"] = base["salary_min_lpa"], base["salary_max_lpa"]
+        return out
+    return base
 
 
 def tokenize(s: str):
@@ -129,8 +166,16 @@ def match_score(job, profile_data, prefs, target_jds):
     ok_loc = (not locs) or any(l in job.get("location", "").lower() for l in locs) or job.get("work_mode", "").lower() == "remote"
     if not ok_loc:
         reasons.append("location mismatch")
-    hard = ok_exp and ok_pay and ok_mode and ok_loc
+    comps = [c.lower() for c in prefs.get("companies", []) if c]
+    excl = [c.lower() for c in prefs.get("exclude_companies", []) if c]
+    jc = (job.get("company") or "").lower()
+    if excl and any(c in jc for c in excl):
+        reasons.append("excluded company")
+    hard = ok_exp and ok_pay and ok_mode and ok_loc and not (excl and any(c in jc for c in excl))
     score = (0.45 * s_skill + 0.35 * min(1, best_jd * 3) + 0.20 * s_title) * 100
+    if comps and any(c in jc for c in comps):
+        score = min(100, score + 15)
+        reasons.append("preferred company")
     if not hard:
         score *= 0.3
     return round(score, 1), reasons, hard

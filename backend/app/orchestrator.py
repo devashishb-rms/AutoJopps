@@ -51,7 +51,7 @@ def match_user(db, user):
         if job.id in existing:
             continue
         jd = {"title": job.title, "description": job.description, "skills": job.skills, "min_exp": job.min_exp, "max_exp": job.max_exp,
-              "salary_max_lpa": job.salary_max_lpa, "work_mode": job.work_mode, "location": job.location}
+              "salary_max_lpa": job.salary_max_lpa, "work_mode": job.work_mode, "location": job.location, "company": job.company}
         score, reasons, hard = match_score(jd, prof.data or {}, prof.preferences or {}, prof.target_jds or [])
         db.add(Application(user_id=user.id, job_id=job.id, state="matched" if (hard and score >= MIN_SCORE) else "skipped",
                            score=score, match_reasons=reasons + ([] if hard else ["filtered out"])))

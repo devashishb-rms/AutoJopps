@@ -4,7 +4,7 @@ import { Ctx } from '../App.jsx'
 import { get, post, put } from '../api.js'
 import PlanPicker from './PlanPicker.jsx'
 
-const STEPS = ['Resume', 'Your profile', 'Job targets', 'Target JDs', 'Alerts & consent', 'Plan', 'Connect Gmail', 'Go live']
+const STEPS = ['Resume', 'Your profile', 'Target job', 'Target JDs', 'Alerts & consent', 'Plan', 'Connect Gmail', 'Go live']
 const WORK = ['remote', 'hybrid', 'wfo']
 
 export default function Onboarding() {
@@ -81,36 +81,87 @@ function FormStep({ d, onSave, busy, back }) {
 }
 
 function PrefsStep({ pr, d, onSave, busy, back }) {
-  const [f, setF] = useState({ job_types: (pr.job_types || ['full-time']).join(', '), designations: (pr.designations || [d.current_designation].filter(Boolean)).join(', '),
-    skills: (pr.skills || d.skills || []).join(', '), experience_years: pr.experience_years || d.total_experience_years || '', salary_min_lpa: pr.salary_min_lpa || '',
-    salary_max_lpa: pr.salary_max_lpa || '', locations: (pr.locations || [d.location].filter(Boolean)).join(', '), work_modes: pr.work_modes || ['remote', 'hybrid'], relocate: !!pr.relocate })
-  const tog = (m) => setF({ ...f, work_modes: f.work_modes.includes(m) ? f.work_modes.filter(x => x !== m) : [...f.work_modes, m] })
   const L = (s) => s.split(',').map(x => x.trim()).filter(Boolean)
-  return <div className="card"><h2>What should we apply to?</h2>
+  const [f, setF] = useState({ job_types: (pr.job_types || ['full-time']).join(', '), designations: (pr.designations || []).join(', '),
+    companies: (pr.companies || []).join(', '), exclude_companies: (pr.exclude_companies || []).join(', '),
+    skills: (pr.skills || d.skills || []).join(', '), experience_years: pr.experience_years || d.total_experience_years || '', salary_min_lpa: pr.salary_min_lpa || '',
+    salary_max_lpa: pr.salary_max_lpa || '', locations: (pr.locations || []).join(', '), work_modes: pr.work_modes || ['remote', 'hybrid'], relocate: !!pr.relocate })
+  const [sug, setSug] = useState(null)
+  const [filled, setFilled] = useState([])
+  useEffect(() => {
+    get('/api/profile/suggest-targets').then(sg => {
+      setSug(sg)
+      const upd = {}, done = []
+      if (!pr.designations?.length && sg.designations?.length) { upd.designations = sg.designations.join(', '); done.push('designations') }
+      if (!pr.locations?.length && sg.locations?.length) { upd.locations = sg.locations.join(', '); done.push('locations') }
+      if (!pr.companies?.length && sg.companies?.length) { upd.companies = sg.companies.join(', '); done.push('companies') }
+      if (!pr.exclude_companies?.length && sg.exclude_companies?.length) { upd.exclude_companies = sg.exclude_companies.join(', '); done.push('exclude_companies') }
+      if (!pr.salary_min_lpa && sg.salary_min_lpa) { upd.salary_min_lpa = sg.salary_min_lpa; done.push('salary_min_lpa') }
+      if (!pr.salary_max_lpa && sg.salary_max_lpa) { upd.salary_max_lpa = sg.salary_max_lpa; done.push('salary_max_lpa') }
+      if (!pr.experience_years && sg.experience_years) { upd.experience_years = sg.experience_years; done.push('experience_years') }
+      if (done.length) { setF(x => ({ ...x, ...upd })); setFilled(done) }
+    }).catch(() => {})
+  }, [])
+  const tog = (m) => setF({ ...f, work_modes: f.work_modes.includes(m) ? f.work_modes.filter(x => x !== m) : [...f.work_modes, m] })
+  const hint = (k) => filled.includes(k) ? <span className="muted"> · suggested from your resume</span> : null
+  const st = (k) => filled.includes(k) ? { borderColor: 'var(--acc)' } : {}
+  return <div className="card"><h2>Target job</h2>
+    <p className="muted">Where you want to go next. Fields outlined in green were pre-filled from your resume{sug?.by === 'claude' ? ' by the AI assistant' : ''}; change anything.</p>
     <div className="grid g2">
+      <div><label>Preferred title / designation (comma separated){hint('designations')}</label><input style={st('designations')} value={f.designations} onChange={e => setF({ ...f, designations: e.target.value })} placeholder="CTO, Head of Engineering" /></div>
+      <div><label>Preferred location(s){hint('locations')}</label><input style={st('locations')} value={f.locations} onChange={e => setF({ ...f, locations: e.target.value })} placeholder="New Delhi, Bengaluru, Remote" /></div>
+      <div><label>Preferred companies (optional){hint('companies')}</label><input style={st('companies')} value={f.companies} onChange={e => setF({ ...f, companies: e.target.value })} placeholder="Companies you would love to join" /></div>
+      <div><label>Companies to skip (e.g. current employer){hint('exclude_companies')}</label><input style={st('exclude_companies')} value={f.exclude_companies} onChange={e => setF({ ...f, exclude_companies: e.target.value })} /></div>
+      <div><label>Expected compensation, CTC in LPA{hint('salary_min_lpa')}</label><div className="row"><input style={st('salary_min_lpa')} type="number" placeholder="min" value={f.salary_min_lpa} onChange={e => setF({ ...f, salary_min_lpa: e.target.value })} /><input style={st('salary_max_lpa')} type="number" placeholder="max" value={f.salary_max_lpa} onChange={e => setF({ ...f, salary_max_lpa: e.target.value })} /></div></div>
+      <div><label>Experience to present (years){hint('experience_years')}</label><input style={st('experience_years')} type="number" value={f.experience_years} onChange={e => setF({ ...f, experience_years: e.target.value })} /></div>
       <div><label>Job types</label><input value={f.job_types} onChange={e => setF({ ...f, job_types: e.target.value })} placeholder="full-time, contract" /></div>
-      <div><label>Designations (comma separated)</label><input value={f.designations} onChange={e => setF({ ...f, designations: e.target.value })} placeholder="CTO, Head of Engineering" /></div>
-      <div><label>Experience to present (years)</label><input type="number" value={f.experience_years} onChange={e => setF({ ...f, experience_years: e.target.value })} /></div>
-      <div><label>Compensation range (LPA)</label><div className="row"><input type="number" placeholder="min" value={f.salary_min_lpa} onChange={e => setF({ ...f, salary_min_lpa: e.target.value })} /><input type="number" placeholder="max" value={f.salary_max_lpa} onChange={e => setF({ ...f, salary_max_lpa: e.target.value })} /></div></div>
-      <div><label>Locations (comma separated; Remote counts everywhere)</label><input value={f.locations} onChange={e => setF({ ...f, locations: e.target.value })} /></div>
       <div><label>Work mode</label><div className="row">{WORK.map(m => <label key={m} className="row" style={{ margin: 0 }}><input type="checkbox" style={{ width: 'auto' }} checked={f.work_modes.includes(m)} onChange={() => tog(m)} />{m === 'wfo' ? 'office (WFO)' : m}</label>)}
         <label className="row" style={{ margin: 0 }}><input type="checkbox" style={{ width: 'auto' }} checked={f.relocate} onChange={e => setF({ ...f, relocate: e.target.checked })} />open to relocate</label></div></div>
     </div>
     <label>Skills you have (used for matching)</label><input value={f.skills} onChange={e => setF({ ...f, skills: e.target.value })} />
     <div className="row" style={{ marginTop: 14 }}><button className="btn sec" onClick={back}>Back</button>
-      <button className="btn" disabled={busy} onClick={() => onSave({ job_types: L(f.job_types), designations: L(f.designations), skills: L(f.skills).map(s => s.toLowerCase()), experience_years: +f.experience_years || 0,
-        salary_min_lpa: +f.salary_min_lpa || 0, salary_max_lpa: +f.salary_max_lpa || 0, locations: L(f.locations), work_modes: f.work_modes, relocate: f.relocate })}>Save and continue</button></div></div>
+      <button className="btn" disabled={busy} onClick={() => onSave({ job_types: L(f.job_types), designations: L(f.designations), companies: L(f.companies), exclude_companies: L(f.exclude_companies),
+        skills: L(f.skills).map(s => s.toLowerCase()), experience_years: +f.experience_years || 0, salary_min_lpa: +f.salary_min_lpa || 0, salary_max_lpa: +f.salary_max_lpa || 0,
+        locations: L(f.locations), work_modes: f.work_modes, relocate: f.relocate })}>Save and continue</button></div></div>
 }
 
 function JDStep({ jds, onSave, busy, back }) {
-  const [list, setList] = useState(jds?.length ? jds : [{ title: '', company: '', text: '' }])
+  const { toast } = useContext(Ctx)
+  const blank = () => ({ mode: 'url', url: '', text: '', company: '', title: '', compensation: '', location: '', source: '', fetched_at: '', cache_key: '' })
+  const [list, setList] = useState(jds?.length ? jds.map(j => ({ ...blank(), ...j, mode: j.url && !j.text ? 'url' : (j.url ? 'url' : 'text') })) : [blank()])
+  const [fetching, setFetching] = useState(-1)
+  const [err, setErr] = useState('')
   const up = (i, k, v) => setList(list.map((j, idx) => idx === i ? { ...j, [k]: v } : j))
-  return <div className="card"><h2>2–3 target job descriptions</h2><p className="muted">Paste JDs of roles you would love. Matching and tailoring are anchored on these.</p>
-    {list.map((j, i) => <div key={i} className="card" style={{ margin: '10px 0' }}><div className="grid g2"><div><label>Title</label><input value={j.title} onChange={e => up(i, 'title', e.target.value)} /></div><div><label>Company (optional)</label><input value={j.company} onChange={e => up(i, 'company', e.target.value)} /></div></div>
-      <label>Job description</label><textarea rows={4} value={j.text} onChange={e => up(i, 'text', e.target.value)} /></div>)}
-    <div className="row">{list.length < 3 && <button className="btn sec" onClick={() => setList([...list, { title: '', company: '', text: '' }])}>Add another</button>}
+  const fetchJD = async (i) => {
+    const j = list[i]; if (!j.url) return
+    setFetching(i); setErr('')
+    try {
+      const r = await post('/api/profile/jd-fetch', { url: j.url })
+      setList(list.map((x, idx) => idx === i ? { ...x, text: r.text, title: x.title || r.title || '', company: x.company || r.company || '', source: r.source, fetched_at: r.fetched_at, cache_key: r.cache_key } : x))
+      toast(`Pulled ${r.chars.toLocaleString('en-IN')} characters${r.source === 'url-cache' ? ' (from cache)' : ''}`)
+    } catch (x) { setErr(x.message) } finally { setFetching(-1) }
+  }
+  return <div className="card"><h2>2–3 target job descriptions</h2><p className="muted">Give the link to a JD and we pull the text for you, or paste the text. Matching and tailoring are anchored on these. Company, title, compensation and location are optional.</p>
+    {err && <div className="alert">{err}</div>}
+    {list.map((j, i) => <div key={i} className="card" style={{ margin: '10px 0' }}>
+      <div className="row" style={{ marginBottom: 6 }}><b>JD {i + 1}</b>
+        <label className="row" style={{ margin: 0 }}><input type="radio" style={{ width: 'auto' }} checked={j.mode === 'url'} onChange={() => up(i, 'mode', 'url')} />Provide the URL</label>
+        <label className="row" style={{ margin: 0 }}><input type="radio" style={{ width: 'auto' }} checked={j.mode === 'text'} onChange={() => up(i, 'mode', 'text')} />Paste the complete JD text</label></div>
+      {j.mode === 'url' ? <div>
+        <label>JD link</label><div className="row"><input value={j.url} onChange={e => up(i, 'url', e.target.value)} placeholder="https://..." />
+          <button className="btn sec" disabled={fetching === i || !j.url} onClick={() => fetchJD(i)}>{fetching === i ? 'Pulling…' : (j.text ? 'Pull again' : 'Pull JD')}</button></div>
+        {j.text && <div className="ok small" style={{ marginTop: 8 }}>Saved {j.text.length.toLocaleString('en-IN')} characters{j.fetched_at ? ` · fetched ${new Date(j.fetched_at).toLocaleString('en-IN')}` : ''}. <details><summary>Preview</summary><div className="log" style={{ maxHeight: 160 }}>{j.text.slice(0, 1500)}{j.text.length > 1500 ? '…' : ''}</div></details></div>}
+        {!j.text && <p className="small muted" style={{ margin: '6px 0 0' }}>If we cannot read the page (sign-in or JavaScript-only sites), switch to pasting the text. We will also try to pull it when you save.</p>}
+      </div> : <div><label>Job description</label><textarea rows={5} value={j.text} onChange={e => up(i, 'text', e.target.value)} placeholder="Paste the complete JD here" /></div>}
+      <div className="grid g4" style={{ marginTop: 6 }}>
+        <div><label>Company (optional)</label><input value={j.company} onChange={e => up(i, 'company', e.target.value)} /></div>
+        <div><label>Title (optional)</label><input value={j.title} onChange={e => up(i, 'title', e.target.value)} /></div>
+        <div><label>Compensation (optional)</label><input value={j.compensation} onChange={e => up(i, 'compensation', e.target.value)} placeholder="e.g. 60-80 LPA" /></div>
+        <div><label>Location (optional)</label><input value={j.location} onChange={e => up(i, 'location', e.target.value)} /></div>
+      </div></div>)}
+    <div className="row">{list.length < 3 && <button className="btn sec" onClick={() => setList([...list, blank()])}>Add another</button>}
       {list.length > 1 && <button className="btn sec" onClick={() => setList(list.slice(0, -1))}>Remove last</button>}</div>
-    <div className="row" style={{ marginTop: 14 }}><button className="btn sec" onClick={back}>Back</button><button className="btn" disabled={busy} onClick={() => onSave(list)}>Save and continue</button></div></div>
+    <div className="row" style={{ marginTop: 14 }}><button className="btn sec" onClick={back}>Back</button><button className="btn" disabled={busy} onClick={() => onSave(list.map(({ mode, ...j }) => j))}>Save and continue</button></div></div>
 }
 
 function NotifyStep({ nf, email, onSave, busy, back }) {
