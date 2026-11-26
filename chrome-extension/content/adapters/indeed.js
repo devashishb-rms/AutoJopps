@@ -24,7 +24,9 @@
       seen.add(jk);
       const card = el.closest("li, .cardOutline, .job_seen_beacon, .result, [data-testid='slider_item']") || el;
       const titleA = card.querySelector("h2 a, a.jcs-JobTitle, a[data-jk]") || (el.tagName === "A" ? el : null);
-      const title = A.text(card.querySelector("h2 a span[title], h2 span[title]")) || (titleA && (titleA.getAttribute("title") || A.text(titleA))) || "";
+      const aria = titleA && (titleA.getAttribute("aria-label") || "");
+      const title = A.text(card.querySelector("h2 a span[title], h2 span[title]")) || (aria && aria.replace(/^full details of\s*/i, "").trim())
+        || (titleA && (titleA.getAttribute("title") || A.text(titleA))) || "";
       const easy = !!(card.querySelector("[data-testid='indeedApply'], .iaLabel, [class*='indeedApply']") || /easily apply/i.test(A.text(card)));
       jobs.push({
         external_id: jk,

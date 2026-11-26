@@ -18,9 +18,48 @@
     return m ? m[1] : null;
   }
 
+  /** React fiber walk: Naukri's newer "TopTier" search (Next.js) keeps the full job record in the card's props. */
+  function reactJobData(el) {
+    const key = Object.keys(el).find((k) => k.startsWith("__reactFiber$"));
+    let f = key ? el[key] : null;
+    for (let i = 0; i < 25 && f; i++) {
+      const p = f.memoizedProps;
+      if (p && p.jobData && p.jobData.jobId) return p.jobData;
+      f = f.return;
+    }
+    return null;
+  }
+
+  const APPLY_KIND = { quickApply: "quick", companyApply: "external" };
+
+  function discoverTopTier() {
+    const cards = A.qa("#jobs-list-header div.cursor-pointer, main div.cursor-pointer.rounded-3xl, div.cursor-pointer.rounded-3xl");
+    const jobs = []; const seen = new Set();
+    for (const card of cards) {
+      const j = reactJobData(card);
+      if (!j || seen.has(j.jobId)) continue;
+      seen.add(j.jobId);
+      const ph = Array.isArray(j.placeholders) ? j.placeholders : [];
+      const pick = (t) => (ph.find((x) => x && x.type === t) || {}).label || "";
+      const loc = pick("location") || "";
+      jobs.push({
+        external_id: String(j.jobId), url: A.absUrl(j.jdURL || j.staticUrl || ("/job-listings-" + j.jobId)), title: j.title || "",
+        company: j.companyName || "", location: loc, work_mode: /remote/i.test(loc) ? "remote" : (/hybrid/i.test(loc) ? "hybrid" : ""),
+        exp: pick("experience") || (j.minimumExperience ? `${j.minimumExperience}-${j.maximumExperience} Yrs` : ""),
+        salary: pick("salary"), posted: j.createdDate ? new Date(Number(j.createdDate)).toISOString() : "",
+        snippet: String(j.jobDescription || "").replace(/<[^>]+>/g, " ").slice(0, 500),
+        skills: String(j.tagsAndSkills || "").split(",").map((x) => x.trim()).filter(Boolean),
+        apply_kind: APPLY_KIND[j.jobApplyType] || (j.companyApplyJob ? "external" : "unknown")
+      });
+    }
+    return jobs;
+  }
+
   async function discover(ctx) {
-    await A.waitFor(() => A.q(".srp-jobtuple-wrapper, [data-job-id], article.jobTuple, .jobTuple"), { timeout: 20000 }).catch(() => null);
+    await A.waitFor(() => A.q(".srp-jobtuple-wrapper, [data-job-id], article.jobTuple, .jobTuple, div.cursor-pointer.rounded-3xl"), { timeout: 20000 }).catch(() => null);
     await A.sleep(800); // lazy content
+    const top = discoverTopTier();
+    if (top.length) { ctx.log(`naukri (TopTier layout): ${top.length} job(s)`); return top; }
     const cards = A.qa(".srp-jobtuple-wrapper, article.jobTuple, .jobTuple, [data-job-id]");
     const jobs = [];
     const seen = new Set();
@@ -58,11 +97,22 @@
       .filter((el) => A.text(el).length < 40);
   }
 
+  /** The label currently shown by a control. TopTier's apply button is a vertical slider that contains BOTH
+   *  "Quick apply" and "Applied"; only the span positioned inside the button's box is the real state. */
+  function stateLabel(el) {
+    const r = el.getBoundingClientRect();
+    const leaves = Array.from(el.querySelectorAll("span, div")).filter((x) => x.children.length === 0 && (x.textContent || "").trim());
+    const inside = leaves.filter((x) => { const b = x.getBoundingClientRect(); return b.height > 0 && b.top >= r.top - 1 && b.top < r.bottom; });
+    const txt = (inside.length ? inside : leaves).map((x) => x.textContent.trim()).join(" ").replace(/\s+/g, " ").trim();
+    return txt || A.text(el);
+  }
+
   function findApply() {
     const list = applyControls();
-    const external = list.find((el) => EXTERNAL_RE.test(A.text(el)));
-    const applied = list.find((el) => APPLIED_RE.test(A.text(el)));
-    const apply = list.find((el) => APPLY_RE.test(A.text(el)))
+    const lab = (el) => stateLabel(el);
+    const external = list.find((el) => EXTERNAL_RE.test(lab(el)));
+    const applied = list.find((el) => APPLIED_RE.test(lab(el)) || (el.disabled && /applied/i.test(A.text(el))));
+    const apply = list.find((el) => !el.disabled && APPLY_RE.test(lab(el)))
       || A.q("#apply-button, #company-site-button, button.apply-button, .apply-button button, [class*='apply-button']");
     return { apply, external, applied };
   }
@@ -82,6 +132,13 @@
     const t = (d ? A.text(d) : "") + " " + A.pageText().slice(0, 6000);
     if (/successfully applied|application (has been )?sent|applied successfully|you have applied|thank you for applying/i.test(t)) return true;
     return !!findApply().applied;
+  }
+
+  /** TopTier: after a successful quick apply the job view is swapped for "Similar opportunities" and the apply control
+   *  disappears; the URL does not change. A reload then shows a disabled "Applied" button. */
+  function topTierPostApply() {
+    const c = findApply();
+    return !c.apply && !c.applied && /similar opportunities/i.test(A.pageText().slice(0, 4000));
   }
 
   /** Last question text inside the drawer. */
@@ -183,6 +240,16 @@
       await ctx.event("submitting", { note: "verification done" });
     }
 
+    // Re-entry after we reloaded the page to verify a TopTier quick apply.
+    if (ctx.flags && ctx.flags.naukriClicked) {
+      await A.sleep(1500);
+      const c = await A.waitFor(() => { const x = findApply(); return (x.apply || x.applied) ? x : null; }, { timeout: 15000 }).catch(() => findApply());
+      if (c.applied && !c.apply) { ctx.log("Naukri shows Applied after reload"); return { state: "submitted", note: "Naukri shows Applied" }; }
+      await ctx.event("needs_human", { hitl: { kind: "approve", hint: "Confirm this was submitted" }, note: "apply clicked but Naukri does not show Applied", screenshot: true });
+      await ctx.askHuman({ kind: "approve", question: "Was this application submitted on Naukri?", hint: "Approve to record it, or Skip.", until: () => !!findApply().applied });
+      return { state: "submitted", note: "submission confirmed by user" };
+    }
+
     let ctl;
     try {
       ctl = await A.waitFor(() => { const c = findApply(); return (c.apply || c.external || c.applied) ? c : null; }, { timeout: 20000 });
@@ -195,10 +262,19 @@
     if (ctl.applied && !ctl.apply) return { state: "skipped", note: "already applied on Naukri" };
     if (ctl.external && !ctl.apply) return externalFlow(ctx, task, ctl.external);
 
-    await ctx.event("submitting", { note: "clicking " + A.text(ctl.apply) });
+    await ctx.event("submitting", { note: "clicking " + stateLabel(ctl.apply) });
     ctx.panel.avoid(ctl.apply);
+    await ctx.setFlag("naukriClicked", true);
     await A.click(ctl.apply);
-    await A.sleep(1500);
+    await A.sleep(2500);
+
+    // TopTier quick apply: the job view is replaced by "Similar opportunities"; verify with one reload.
+    if (!drawer() && topTierPostApply()) {
+      ctx.log("TopTier post-apply view seen; reloading to verify");
+      await ctx.event("submitting", { note: "verifying on reload" });
+      location.reload();
+      return { state: "navigating" };
+    }
 
     // Login layer may pop up after clicking Apply when logged out.
     if (A.looksLikeLogin()) {

@@ -116,3 +116,10 @@ state lives in `chrome.storage.local` so a restarted worker picks up where it le
 * A company site that is not Greenhouse / Lever / Workable has no adapter: the user is asked to finish there and
   confirm.
 * One application at a time, one tab at a time, by design.
+
+
+## Calibration log (supervised runs)
+
+**27 Nov 2026, Naukri (TopTier layout, 18-year profile).** Search cards are plain `div.cursor-pointer.rounded-3xl` elements with the full job record in their React props (`jobData`: `jobId`, `jdURL`, `title`, `companyName`, `placeholders` for experience/salary/location, `tagsAndSkills`, `jobApplyType` in quickApply / companyApply / iim / hirist, `createdDate`). The job page's apply button is a vertical slider that contains both "Quick apply" and "Applied"; the current state is the label positioned inside the button's box, and after applying the button is `disabled` and reads "Applied". A successful quick apply swaps the job view for "Similar opportunities" without changing the URL; the adapter reloads once and reads the disabled Applied button. First real application: HCLTech, Principal AWS Solution Architect, confirmed Applied.
+
+**27 Nov 2026, Indeed India.** Search cards `[data-jk]`; titles in `a.jcs-JobTitle` (`aria-label` "full details of …"); "Easily apply" marker in card text. `viewjob` shows a disabled "Applied" button for jobs already applied. Indeed Apply went straight to `smartapply.indeed.com/…/review-module` (profile already complete): contact information, resume card, optional job-alert checkbox (left unticked), `[data-testid="submit-application-button"]`; success page `…/post-apply` with "Your application has been submitted!". First real application: INFOZECH Software, Associate Director - Delivery, confirmed.
