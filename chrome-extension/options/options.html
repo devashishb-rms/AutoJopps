@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AutoJopps options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1><span class="logo">AJ</span> AutoJopps options</h1>
+
+    <section>
+      <h2>Connection</h2>
+      <div id="pairState" class="muted"></div>
+      <label for="apiBase">API base URL</label>
+      <input id="apiBase" placeholder="http://localhost:8000">
+      <p class="muted">Development: <code>http://localhost:8000</code>. Production: <code>https://app.autojopps.com</code>. Changing this does not re-pair the device.</p>
+      <button id="saveBtn" class="primary">Save</button>
+      <span id="saved" class="muted"></span>
+    </section>
+
+    <section>
+      <h2>Behaviour</h2>
+      <label class="check"><input type="checkbox" id="foregroundTabs"> Open job tabs in the foreground (recommended while you supervise the agent)</label>
+      <p class="muted">Pace between applications, which portals are enabled, external-site policy and approval mode are account settings and live in the web app:</p>
+      <p><a id="settingsLink" href="#">Open app settings</a></p>
+    </section>
+
+    <section>
+      <h2>Unpair</h2>
+      <p class="muted">Removes the device token from this browser. You can pair again from the dashboard at any time.</p>
+      <button id="unpairBtn" class="danger">Unpair this browser</button>
+    </section>
+
+    <section class="muted small">
+      AutoJopps never types passwords, never solves CAPTCHAs and never creates accounts. When one of those is needed it stops and asks you in the page.
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

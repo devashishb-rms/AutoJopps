@@ -1,0 +1,81 @@
+{
+  "manifest_version": 3,
+  "name": "AutoJopps",
+  "description": "AutoJopps in-browser agent: discovers jobs and applies on Naukri, Indeed, TimesJobs and career sites, pausing for you whenever a human is needed.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "alarms",
+    "notifications",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://www.naukri.com/*",
+    "https://in.indeed.com/*",
+    "https://smartapply.indeed.com/*",
+    "https://www.timesjobs.com/*",
+    "https://boards.greenhouse.io/*",
+    "https://job-boards.greenhouse.io/*",
+    "https://jobs.lever.co/*",
+    "https://apply.workable.com/*",
+    "http://localhost:8000/*",
+    "https://app.autojopps.com/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "action": {
+    "default_title": "AutoJopps",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.naukri.com/*"],
+      "js": ["content/common.js", "content/adapters/naukri.js", "content/main.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://in.indeed.com/*", "https://smartapply.indeed.com/*"],
+      "js": ["content/common.js", "content/adapters/indeed.js", "content/main.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.timesjobs.com/*"],
+      "js": ["content/common.js", "content/adapters/timesjobs.js", "content/main.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://boards.greenhouse.io/*",
+        "https://job-boards.greenhouse.io/*",
+        "https://jobs.lever.co/*",
+        "https://apply.workable.com/*"
+      ],
+      "js": ["content/common.js", "content/adapters/careers.js", "content/main.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["http://localhost:8000/portal/*"],
+      "js": ["content/common.js", "content/adapters/jobhub.js", "content/main.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

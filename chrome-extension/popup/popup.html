@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AutoJopps</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="logo">AJ</div>
+    <div class="brand">AutoJopps <span id="version"></span></div>
+    <span id="dot" class="dot" title="status"></span>
+  </header>
+
+  <!-- Pairing -->
+  <section id="pair" class="hidden">
+    <h2>Pair this browser</h2>
+    <p class="muted">Open the AutoJopps dashboard, go to <b>Settings → Extension</b>, and type the 6-character code here.</p>
+    <label>Pairing code</label>
+    <input id="code" maxlength="6" autocomplete="off" spellcheck="false" placeholder="e.g. 7KQ2ZD">
+    <label>API base</label>
+    <input id="apiBase" placeholder="http://localhost:8000">
+    <button id="pairBtn" class="primary">Pair</button>
+    <div id="pairErr" class="err"></div>
+  </section>
+
+  <!-- Main -->
+  <section id="main" class="hidden">
+    <div class="row">
+      <div class="status"><b id="statusText">Idle</b><div id="user" class="muted"></div></div>
+      <div class="btns">
+        <button id="startBtn" class="primary">Start</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="stopBtn" class="ghost" title="Stop and release the current job">Stop</button>
+      </div>
+    </div>
+    <div id="serverNote" class="note hidden"></div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="n" id="today">0</div><div class="l">applied today</div></div>
+      <div class="kpi"><div class="n" id="capDay">–</div><div class="l">daily cap</div></div>
+      <div class="kpi"><div class="n" id="month">0</div><div class="l">this month</div></div>
+      <div class="kpi"><div class="n" id="capMonth">–</div><div class="l">monthly cap</div></div>
+    </div>
+
+    <div id="task" class="task hidden">
+      <div class="muted small">Current job</div>
+      <div id="taskTitle"></div>
+      <div id="taskHuman" class="human hidden">Needs you — <a href="#" id="goTab">open the tab</a></div>
+    </div>
+
+    <div class="muted small">Recent activity</div>
+    <ul id="log" class="log"></ul>
+
+    <footer>
+      <a href="#" id="dashLink">Dashboard</a> ·
+      <a href="#" id="appsLink">Applications</a> ·
+      <a href="#" id="settingsLink">Settings</a> ·
+      <a href="#" id="optionsLink">Extension options</a>
+    </footer>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>
