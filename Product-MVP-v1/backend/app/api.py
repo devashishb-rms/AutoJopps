@@ -202,6 +202,6 @@ def admin_stats(user: User = Depends(require_admin), db: Session = Depends(get_d
     by_plan = {}
     for x in subs:
         by_plan[x.plan] = by_plan.get(x.plan, 0) + 1
-    return {"users": users, "active_subscriptions": len(subs), "paid_subscriptions": len(paid), "trials": len(subs) - len(paid), "by_plan": by_plan, "mrr_inr": mrr, "net_mrr_inr": round(mrr / 1.18 * 0.98),
+    return {"users": users, "active_subscriptions": len(subs), "paid_subscriptions": len(paid), "trials": len(subs) - len(paid), "by_plan": by_plan, "mrr_inr": mrr, "net_mrr_inr": round(mrr * 0.98),
             "applications": apps, "submitted_total": submitted, "submitted_by_portal": by_portal, "model_cost_inr": round(COST_LOG["inr"], 2), "model_calls": COST_LOG["calls"],
             "cost_per_application_inr": round(COST_LOG["inr"] / submitted, 2) if submitted else None, "hitl_last_24h": hitl, "devices": devices, "devices_online": online, "modes": settings.modes()}

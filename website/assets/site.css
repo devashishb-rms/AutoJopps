@@ -320,3 +320,14 @@ figcaption { font-size: .9rem; color: var(--ink-3); margin-top: .6rem; }
 .plan.champ .tag { position: absolute; top: -13px; left: 1.5rem; }
 .pay-note .rzp { color: var(--teal-ink); }
 .price-grid.four .plan ul { align-content: start; }
+
+/* comparison table stacks into cards on phones */
+@media (max-width: 640px) {
+  table.cmp { min-width: 0; }
+  .cmp thead { display: none; }
+  .cmp tr { display: block; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  .cmp tr:last-child { border-bottom: 0; }
+  .cmp th, .cmp td { display: block; border-bottom: 0; padding: .3rem .9rem; background: none !important; }
+  .cmp th, .cmp tbody th { font-size: 1rem; padding-top: .6rem; width: 100%; max-width: none; white-space: normal; box-sizing: border-box; }
+  .cmp td::before { content: attr(data-label); display: block; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; opacity: .65; margin-bottom: .1rem; }
+}

@@ -11,15 +11,15 @@ This repository folder is the **control plane + web app**. The two companion fol
 |---|---|---|---|
 | Free | ₹0, no expiry | 3 a day, 10 a week, 30 a month | `POST /api/billing/start-free` |
 | Premium trial | ₹0 for 7 days | Premium caps | once per account (`/start-trial`); falls back to Free automatically |
-| Premium | ₹1,000 | 10 a day, 200 a month | Razorpay order → Checkout → `/verify` (HMAC) |
-| Professional | ₹2,000 | 20 a day, 400 a month | |
-| Champion | ₹3,000 | 20 a day on portals + 10 a day on company career sites, 600 a month | `tailored_resume` flag; career-site bucket counted separately |
+| Premium | ₹999 + 18% GST (₹1,179 billed) | 10 a day, 200 a month | Razorpay order → Checkout → `/verify` (HMAC) |
+| Professional | ₹1,999 + 18% GST (₹2,359 billed) | 20 a day, 400 a month | |
+| Champion | ₹2,999 + 18% GST (₹3,539 billed) | 20 a day on portals + 10 a day on company career sites, 600 a month | `tailored_resume` flag; career-site bucket counted separately |
 
 Caps are enforced in `billing.can_apply(db, user_id, kind)` and in the extension queue (`ext.next` only hands out a job whose bucket has room). Marketing sites deep-link to `/app/plans?plan=<id>`; the plan id survives demo login (`sessionStorage`) and Google OAuth (`state`) and the plan page opens Razorpay Checkout (or dev-mode activation when keys are absent). Prices and features live in `backend/app/config.py: PLANS`.
 
 
 ## Architecture in one paragraph
-The web app (React) handles sign-in, resume parsing, target job, target JDs, alerts and consent, plan (Free tier; 7-day Premium trial; Premium ₹1,000, Professional ₹2,000, Champion ₹3,000 a month via Razorpay), extension pairing, dashboard, tracker, answer memory, settings and the founder view. The FastAPI backend is the planner and system of record: it builds portal searches from the user's targets, scores discovered jobs, enforces daily/monthly caps, hands one task at a time to the paired extension (`discover` or `apply`), answers screening questions from memory/profile/model, maps form fields to the profile, records every event with proof, and sends alerts (in-app, email, WhatsApp). The extension executes inside the user's Chrome: opens the search, extracts jobs, opens a job, fills and submits, and shows an in-page panel whenever a human is needed (login, OTP, human check, unusual question, approval, company sites).
+The web app (React) handles sign-in, resume parsing, target job, target JDs, alerts and consent, plan (Free tier; 7-day Premium trial; Premium ₹999, Professional ₹1,999, Champion ₹2,999 + 18% GST a month via Razorpay), extension pairing, dashboard, tracker, answer memory, settings and the founder view. The FastAPI backend is the planner and system of record: it builds portal searches from the user's targets, scores discovered jobs, enforces daily/monthly caps, hands one task at a time to the paired extension (`discover` or `apply`), answers screening questions from memory/profile/model, maps form fields to the profile, records every event with proof, and sends alerts (in-app, email, WhatsApp). The extension executes inside the user's Chrome: opens the search, extracts jobs, opens a job, fills and submits, and shows an in-page panel whenever a human is needed (login, OTP, human check, unusual question, approval, company sites).
 
 ## Run locally
 ```bash

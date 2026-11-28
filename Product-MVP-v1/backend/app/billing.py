@@ -11,7 +11,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .auth import current_user
-from .config import settings, PLANS, PAID_PLANS
+from .config import GST_PCT, price_total_inr, settings, PLANS, PAID_PLANS
 from .db import get_db, User, Subscription, Payment, Application
 
 router = APIRouter(prefix="/api/billing", tags=["billing"])
@@ -20,7 +20,7 @@ RZP = "https://api.razorpay.com/v1"
 
 @router.get("/plans")
 def plans():
-    return {"plans": [{"id": k, **v} for k, v in PLANS.items()], "mode": settings.modes()["razorpay"],
+    return {"plans": [{"id": k, **v, "gst_pct": GST_PCT, "price_total_inr": price_total_inr(k)} for k, v in PLANS.items()], "mode": settings.modes()["razorpay"], "gst_pct": GST_PCT,
             "key_id": settings.RAZORPAY_KEY_ID if settings.razorpay_enabled else ""}
 
 
@@ -124,7 +124,7 @@ def start_trial(user: User = Depends(current_user), db: Session = Depends(get_db
 def demo_activate(body: PlanBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
     if body.plan not in PAID_PLANS or settings.razorpay_enabled or settings.ENV == "production":
         raise HTTPException(400, "demo activation is only available in development without Razorpay keys")
-    db.add(Payment(user_id=user.id, plan=body.plan, amount_paise=PLANS[body.plan]["price_inr"] * 100, provider="demo", status="paid"))
+    db.add(Payment(user_id=user.id, plan=body.plan, amount_paise=price_total_inr(body.plan) * 100, provider="demo", status="paid"))
     _activate(db, user, body.plan, "demo", "demo")
     return {"ok": True, "plan": body.plan, "mode": "demo"}
 
@@ -135,7 +135,7 @@ async def create_order(body: PlanBody, user: User = Depends(current_user), db: S
         raise HTTPException(400, "choose Premium, Professional or Champion")
     if not settings.razorpay_enabled:
         raise HTTPException(400, "Razorpay keys not configured; use demo activation")
-    amount = PLANS[body.plan]["price_inr"] * 100
+    amount = price_total_inr(body.plan) * 100   # base + 18% GST, in paise
     async with httpx.AsyncClient(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET), timeout=20) as c:
         r = await c.post(RZP + "/orders", json={"amount": amount, "currency": "INR", "receipt": f"aj_{user.id}_{int(datetime.utcnow().timestamp())}",
                                                  "notes": {"plan": body.plan, "user_id": str(user.id)}})
