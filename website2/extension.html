@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrome extension · AutoJopps</title>
+<meta name="description" content="What the AutoJopps Chrome extension does, every permission it requests and why, and how to install and pair it with your dashboard in three steps.">
+<link rel="canonical" href="https://autojopps.com/extension.html">
+<meta name="theme-color" content="#0B0716">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AutoJopps">
+<meta property="og:title" content="Chrome extension · AutoJopps">
+<meta property="og:description" content="What the AutoJopps Chrome extension does, every permission it requests and why, and how to install and pair it with your dashboard in three steps.">
+<meta property="og:url" content="https://autojopps.com/extension.html">
+<meta property="og:image" content="https://autojopps.com/assets/og.svg">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Chrome extension · AutoJopps">
+<meta name="twitter:description" content="What the AutoJopps Chrome extension does, every permission it requests and why, and how to install and pair it with your dashboard in three steps.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="index.html" aria-label="AutoJopps home"><span class="mark" aria-hidden="true"></span><span class="word">AutoJopps</span></a>
+    <nav aria-label="Main">
+      <ul class="nav-links" id="nav-links">
+        <li><a href="how-it-works.html">How it works</a></li><li><a href="extension.html">Extension</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="faq.html">FAQ</a></li><li><a href="about.html">About</a></li>
+        <li><a href="https://app.autojopps.com/app">Dashboard</a></li>
+      </ul>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost btn-sm" href="https://app.autojopps.com/app">Sign in</a>
+      <a class="btn btn-gold btn-sm" href="https://app.autojopps.com/app/onboarding"><span class="lbl-long">Start Auto-Applying</span><span class="lbl-short">Start free</span></a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<main id="main">
+
+<section class="page-head glow">
+  <div class="wrap">
+    <p class="eyebrow">Chrome extension</p>
+    <h1>The part that does the typing, <span class="hl">in your own browser</span></h1>
+    <p class="lead">The AutoJopps extension is how applications get filled and submitted without your passwords ever leaving your machine. Here is what it does, every permission it asks for and why, and how to install it.</p>
+  </div>
+</section>
+
+<section class="tight" aria-labelledby="does">
+  <div class="wrap">
+    <h2 id="does">What it does</h2>
+    <div class="grid g3 mt-2">
+      <div class="card"><h3>Discovers</h3><p>Opens the portal's search pages for your target, reads the job cards and sends them to your dashboard for scoring. One tab at a time, closed afterwards.</p></div>
+      <div class="card"><h3>Fills and submits</h3><p>On a matching job, clicks Apply, fills the form from your profile, attaches your resume, answers screening questions from memory, and submits.</p></div>
+      <div class="card amb"><h3 class="hl">Asks you when needed</h3><p>Shows a small panel at the bottom-right of the page with the reason, the question if there is one, and buttons: <strong>Continue</strong>, <strong>Skip this job</strong>, <strong>Pause</strong>. It never covers the portal's own submit button.</p></div>
+      <div class="card"><h3>Keeps proof</h3><p>After a submission, captures the visible tab as a screenshot and the application reference where shown, and stores them against the job.</p></div>
+      <div class="card"><h3>Respects your settings</h3><p>Stops immediately when you pause, when a cap is reached, or when you switch a portal off. Waits between applications. Never runs in more than one tab.</p></div>
+      <div class="card"><h3>Never does</h3><p>Types a password. Solves a CAPTCHA or human check. Creates an account. Touches LinkedIn. Runs when Chrome is closed.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="perms">
+  <div class="wrap">
+    <p class="eyebrow">Permissions, explained</p>
+    <h2 id="perms">Every permission it asks for, <span class="hl">and why</span></h2>
+    <p class="lead">Chrome will show you a permission prompt at install. This is what each line means in practice.</p>
+    <ul class="perm">
+      <li><div><strong>Read and change data on job portal sites</strong><br><code>host permissions</code></div><div class="why">Needed to read job cards and fill forms on Naukri, Indeed India and company career sites. The extension runs only on the sites you have enabled in settings, and does nothing on other tabs.</div></li>
+      <li><div><strong>Storage</strong><br><code>storage</code></div><div class="why">Stores the pairing token that links the extension to your account, and your portal on/off settings. No passwords, no cookies of yours are read or stored.</div></li>
+      <li><div><strong>Tabs</strong><br><code>tabs</code></div><div class="why">To open a job in a tab, know which tab it is working in, and close discovery tabs when done. It works in one tab at a time.</div></li>
+      <li><div><strong>Capture visible tab</strong><br><code>activeTab / captureVisibleTab</code></div><div class="why">To take the confirmation screenshot after a submission, which becomes your proof. It captures only the tab it is applying in, only at that moment.</div></li>
+      <li><div><strong>Alarms</strong><br><code>alarms</code></div><div class="why">To wake up every 30–90 seconds while a run is active and ask your dashboard for the next job. Nothing runs when you have paused.</div></li>
+      <li><div><strong>Notifications</strong><br><code>notifications</code></div><div class="why">To show a desktop notice when it needs you, in addition to the WhatsApp or email alert.</div></li>
+    </ul>
+    <div class="callout teal"><p><strong>No remote code, no analytics trackers, no browsing history.</strong> The extension talks only to <code>app.autojopps.com</code> and to the portals you have enabled. The exact permission list is shown by Chrome at install time and in the extension's listing; if it ever differs from this page, this page is out of date and we would like to know.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="inst">
+  <div class="wrap">
+    <p class="eyebrow">Install</p>
+    <h2 id="inst">Install and pair in <span class="hl">three steps</span></h2>
+    <ol class="steps">
+      <li><h3>Install from the Chrome Web Store</h3><p>Use the install link from your dashboard. The extension is built for Google Chrome on a laptop or desktop.</p></li>
+      <li><h3>Get a pairing code</h3><p>In your dashboard, open <strong>Extension</strong> and press <strong>Generate code</strong>. The 6-character code is valid for 10 minutes.</p></li>
+      <li><h3>Enter the code in the extension</h3><p>Click the AutoJopps icon in Chrome, enter the code, and you are paired. Sign in to your portals as usual, then press Start on the dashboard.</p></li>
+    </ol>
+    <p class="small muted mt-2">To unpair, remove the extension from Chrome or revoke the device from your dashboard. Either one stops it instantly.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="shots">
+  <div class="wrap">
+    <p class="eyebrow">Screens</p>
+    <h2 id="shots">What you will see</h2>
+    <p class="lead">Real screenshots will replace these boxes once the interface is final. We would rather show a labelled placeholder than a mock-up pretending to be the product.</p>
+    <div class="grid mt-2" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr))">
+      <figure><div class="shot" role="img" aria-label="Placeholder for a screenshot: Extension popup: paired, run status"><span class="lbl">Extension popup: paired, run status<small>Screenshot coming soon</small></span></div><figcaption>The popup shows your account, today's count against the cap, and Start / Pause.</figcaption></figure>
+      <figure><div class="shot" role="img" aria-label="Placeholder for a screenshot: In-page panel: human needed"><span class="lbl">In-page panel: human needed<small>Screenshot coming soon</small></span></div><figcaption>The bottom-right panel on a portal page when an OTP is required: reason, Continue, Skip this job, Pause.</figcaption></figure>
+      <figure><div class="shot" role="img" aria-label="Placeholder for a screenshot: Dashboard: pairing code"><span class="lbl">Dashboard: pairing code<small>Screenshot coming soon</small></span></div><figcaption>The Extension page on the dashboard with the 6-character pairing code and connected devices.</figcaption></figure>
+      <figure><div class="shot" role="img" aria-label="Placeholder for a screenshot: Dashboard: application with proof"><span class="lbl">Dashboard: application with proof<small>Screenshot coming soon</small></span></div><figcaption>An application record with the portal reference, confirmation screenshot and its status timeline.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta-block">
+      <h2>Pair it once, <span class='hl'>keep your passwords</span></h2>
+      <p class="lead">Start the free trial, install the extension, and watch the first applications go out from your own Chrome.</p>
+      <div class="flex" style="justify-content:center;margin-top:1.5rem">
+        <a class="btn btn-gold btn-lg" href="https://app.autojopps.com/app/onboarding">Start Auto-Applying</a>
+        <a class="btn btn-ghost btn-lg" href="how-it-works.html">See how it works</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span><span class="word">AutoJopps</span></a>
+        <p>An AI agent that applies to matching tech jobs on Indian job portals from your own Chrome, and asks you only when a human is truly needed.</p>
+        <p class="small muted">Built in New Delhi, India.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="extension.html">Chrome extension</a></li>
+          <li><a href="pricing.html">Pricing</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li><a href="https://app.autojopps.com/app/onboarding">Start free trial</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+          <li><a href="mailto:devashish@autojopps.com">devashish@autojopps.com</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="privacy.html">Privacy policy</a></li>
+          <li><a href="terms.html">Terms of service</a></li>
+          <li><a href="refund.html">Refunds &amp; cancellation</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="etym">
+      <p><strong>AutoJopps</strong> (say <em>auto-J-opps</em>; also written AutoJobOpps) stands for <strong>Auto</strong>mated New <strong>J</strong>ob <strong>Opp</strong>ortunitie<strong>s</strong> and <strong>S</strong>mooth Job-Search <strong>Op</strong>erations and Job Ho<strong>ps</strong>: receive frequent new job opportunities through automated, fast job applies.</p>
+      <div class="copy">
+        <span>© <span data-year>2026</span> Devashish Bhattacharjee, New Delhi. All rights reserved.</span>
+        <span>AutoJopps is not affiliated with or endorsed by any job portal or employer named on this site.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>
