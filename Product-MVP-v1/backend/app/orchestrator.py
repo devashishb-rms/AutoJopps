@@ -47,8 +47,10 @@ def cleanup(db):
         a.history = (a.history or []) + [{"at": datetime.utcnow().isoformat() + "Z", "from": a.state, "to": "failed", "note": "no update from the extension for 40 minutes"}]
         a.state = "failed"
         a.hitl = {}
-    for s in db.query(Subscription).filter(Subscription.status == "active", Subscription.ends_at < datetime.utcnow()).all():
+    for s in db.query(Subscription).filter(Subscription.status == "active", Subscription.ends_at != None, Subscription.ends_at < datetime.utcnow()).all():  # noqa: E711
         s.status = "expired"
+        if s.plan == "trial":   # trial ends -> Free tier, so the agent keeps working at the free caps
+            db.add(Subscription(user_id=s.user_id, plan="free", provider="free", provider_ref="after-trial", ends_at=None))
 
 
 def loop():

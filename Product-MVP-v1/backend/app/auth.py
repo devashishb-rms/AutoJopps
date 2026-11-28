@@ -60,10 +60,10 @@ def auth_config():
 
 # ---------- Google OIDC ----------
 @router.get("/google/start")
-def google_start(request: Request, gmail: int = 0):
+def google_start(request: Request, gmail: int = 0, plan: str = ""):
     if not settings.google_enabled:
         raise HTTPException(400, "Google sign-in not configured; use demo sign-in")
-    state = secrets.token_urlsafe(16) + ("|gmail" if gmail else "")
+    state = secrets.token_urlsafe(16) + ("|gmail" if gmail else "") + (("|plan=" + plan) if plan and plan.isalpha() and len(plan) < 20 else "")
     scope = "openid email profile"
     if gmail and settings.GOOGLE_GMAIL_SCOPE:
         scope += " https://www.googleapis.com/auth/gmail.readonly"
@@ -97,12 +97,14 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
     else:
         u.google_sub = ui.get("sub", u.google_sub)
         u.picture = ui.get("picture", u.picture)
-    if state.endswith("|gmail"):
+    if "|gmail" in state:
         u.gmail_connected = True
         if tok.get("refresh_token"):
             u.gmail_refresh_token = tok["refresh_token"]   # prototype: stored plain; production: KMS-encrypted vault
     ensure_profile(db, u)
-    resp = RedirectResponse("/app")
+    import re as _re
+    m = _re.search(r"\|plan=([a-z]+)", state)
+    resp = RedirectResponse(f"/app/plans?plan={m.group(1)}" if m else "/app")
     set_session(resp, u.id)
     resp.delete_cookie("aj_oauth_state")
     return resp

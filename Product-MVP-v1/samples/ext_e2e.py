@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 B = "http://localhost:8000"
 S = tempfile.mkdtemp(prefix="aj-ext-")
 EXT = os.path.abspath(os.environ.get('EXT_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'extension')))
-EMAIL = "e2e@example.com"
+EMAIL = os.environ.get("EMAIL", f"e2e-{int(time.time())}@example.com")   # fresh user per run, so discovery starts clean
 
 c = httpx.Client(base_url=B, timeout=60)
 print("login", c.post("/api/auth/demo", json={"email": EMAIL, "name": "E2E User"}).status_code)

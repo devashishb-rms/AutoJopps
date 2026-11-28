@@ -124,6 +124,7 @@ def pair(body: PairBody, db: Session = Depends(get_db)):
     db.add(d)
     u = db.get(User, pc.user_id)
     u.onboarding_step = max(u.onboarding_step, 6)
+    db.commit()   # the extension calls /me right after pairing; commit before the response, not in dependency teardown
     return {"device_token": tok, "user": {"email": u.email, "name": u.name}, "app_url": settings.PUBLIC_APP_URL}
 
 
@@ -244,12 +245,15 @@ def next_task(d: Device = Depends(device_auth), db: Session = Depends(get_db)):
         if last is None or (datetime.utcnow() - last) > timedelta(hours=6) or (matched == 0 and (datetime.utcnow() - last) > timedelta(minutes=20)):
             _mark_discovery(db, u.id, portal)
             return {"kind": "discover", "portal": portal, "searches": build_searches(u, prefs, portal), "max_jobs": 40}
-    # 3. Queue the best matched job
-    q = db.query(Application).filter_by(user_id=u.id, state="queued").order_by(Application.score.desc()).first()
+    # 3. Queue the best matched job whose cap bucket (portals vs career sites) still has room
+    def bucket_ok(app):
+        kind = "careers" if (app.job.portal == "careers" or app.job.apply_kind == "external") else "portal"
+        return can_apply(db, u.id, kind)[0]
+    q = next((x for x in db.query(Application).filter_by(user_id=u.id, state="queued").order_by(Application.score.desc()).all() if bucket_ok(x)), None)
     if not q:
-        q = db.query(Application).filter_by(user_id=u.id, state="matched").order_by(Application.score.desc()).first()
+        q = next((x for x in db.query(Application).filter_by(user_id=u.id, state="matched").order_by(Application.score.desc()).limit(50).all() if bucket_ok(x)), None)
         if not q:
-            return {"kind": "idle", "reason": "nothing queued; discovery runs again soon", "retry_in": 600}
+            return {"kind": "idle", "reason": "nothing queued within today's caps; discovery runs again soon", "retry_in": 600}
         from .orchestrator import tailor
         q.tailored = tailor(q.job, (p.data if p else {}) or {}, prefs)
         q.history = (q.history or []) + [{"at": datetime.utcnow().isoformat() + "Z", "from": q.state, "to": "queued", "note": "picked by planner"}]
@@ -368,10 +372,12 @@ def app_event(application_id: int, body: EventBody, d: Device = Depends(device_a
         a.submitted_at = datetime.utcnow()
         a.cost_inr = round((a.cost_inr or 0) + 0.2, 2)
         notify(db, a.user_id, "submitted", f"Applied: {a.job.title} at {a.job.company}", f"Reference {a.external_ref or 'captured by screenshot'}", application_id=a.id, channels=("in_app", "email"))
-    used_d, used_m = usage(db, a.user_id)
+    from .billing import usage_detail
+    ud = usage_detail(db, a.user_id)
     sub = active_sub(db, a.user_id)
-    plan = PLANS.get(sub.plan) if sub else {"daily_cap": 0, "monthly_cap": 0}
-    return {"ok": True, "state": a.state, "cap": {"remaining_today": max(0, plan["daily_cap"] - used_d), "remaining_month": max(0, plan["monthly_cap"] - used_m)}}
+    plan = PLANS.get(sub.plan) if sub else {"daily_cap": 0, "monthly_cap": 0, "careers_daily_cap": 0}
+    return {"ok": True, "state": a.state, "cap": {"remaining_today": max(0, plan["daily_cap"] - ud["today_portals"]), "remaining_month": max(0, plan["monthly_cap"] - ud["month"]),
+                                                 "remaining_today_careers": max(0, (plan.get("careers_daily_cap") or 0) - ud["today_careers"])}}
 
 
 # ---------------- assist ----------------

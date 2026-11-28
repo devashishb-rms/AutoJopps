@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { Ctx } from '../App.jsx'
 import { post } from '../api.js'
 
@@ -8,6 +8,8 @@ export default function Login() {
   const [name, setName] = useState('')
   const [err, setErr] = useState('')
   const google = cfg?.modes?.google === 'live'
+  const plan = new URLSearchParams(location.search).get('plan')
+  useEffect(() => { try { if (plan) sessionStorage.setItem('aj_plan', plan) } catch {} }, [plan])
   const demo = async (e) => { e.preventDefault(); setErr(''); try { await post('/api/auth/demo', { email, name }); await refresh() } catch (x) { setErr(x.message) } }
   return (
     <div className="main" style={{ maxWidth: 980, margin: '0 auto' }}>
@@ -19,7 +21,7 @@ export default function Login() {
           <div className="card">
             <h3>Sign in with Google</h3>
             <p className="small muted">Use the same Google account you use on job portals. Your Google password is never stored.</p>
-            {google ? <a className="btn" href="/api/auth/google/start" style={{ display: 'inline-block', textDecoration: 'none' }}>Continue with Google</a>
+            {google ? <a className="btn" href={"/api/auth/google/start" + (plan ? "?plan=" + encodeURIComponent(plan) : "")} style={{ display: 'inline-block', textDecoration: 'none' }}>Continue with Google</a>
               : <button className="btn" disabled title="Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env">Continue with Google (not configured)</button>}
           </div>
           <form className="card" onSubmit={demo}>

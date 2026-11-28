@@ -1,4 +1,4 @@
-"""Drives the MVP-v1 flow through the HTTP API: sign in, resume, targets, alerts, free trial, pair a (simulated) extension,
+"""Drives the MVP-v1 flow through the HTTP API: sign in, resume, targets, alerts, 7-day Premium trial, pair a (simulated) extension,
 run discovery + one application against the built-in JobHub portal using the same endpoints the extension uses."""
 import time, httpx
 B = "http://localhost:8000"
@@ -9,7 +9,7 @@ c.put("/api/profile/form", json={"data": {"phone": "+919810000000", "total_exper
 c.put("/api/profile/preferences", json={"preferences": {"designations": ["CTO", "Platform Architect"], "experience_years": 18, "salary_min_lpa": 40, "locations": ["New Delhi", "Remote"], "work_modes": ["remote", "hybrid"], "skills": ["python", "aws", "kubernetes", "architecture", "leadership", "postgres"]}})
 c.put("/api/profile/target-jds", json={"target_jds": [{"text": "python aws kubernetes microservices leadership architecture fintech", "title": "CTO"}]})
 c.put("/api/profile/notify", json={"email": "smoke@example.com", "email_consent": True})
-print("trial", c.post("/api/billing/start-trial").json())
+print("plan", c.post("/api/billing/start-trial").json(), "status", {k: v for k, v in c.get("/api/billing/status").json().items() if k in ("remaining_today", "remaining_month", "trial_used")})
 c.put("/api/ext/settings", json={"portals": {"naukri": False, "indeed": False, "jobhub": True}})
 code = c.post("/api/ext/pair-code").json()["code"]
 e = httpx.Client(base_url=B, timeout=60)

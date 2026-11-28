@@ -88,11 +88,32 @@ settings = Settings()
 settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 settings.SHOT_DIR.mkdir(parents=True, exist_ok=True)
 
-# MVP-v1 pricing: one paid plan at Rs 1,000 per user per month, plus a free trial.
+# Pricing: one free tier, a 7-day Premium trial, and three paid plans. Caps are enforced server-side (billing.can_apply).
+# weekly_cap applies to the free tier; careers_daily_cap is a separate daily allowance for company career sites (Champion).
 PLANS = {
-    "free": {"name": "Free trial", "price_inr": 0, "daily_cap": 3, "monthly_cap": 10, "days": 7, "tailored": True},
-    "pro": {"name": "AutoJopps Pro", "price_inr": 1000, "daily_cap": 20, "monthly_cap": 400, "days": 30, "tailored": True},
+    "free": {"name": "Free", "price_inr": 0, "daily_cap": 3, "weekly_cap": 10, "monthly_cap": 30, "careers_daily_cap": 0, "days": None,
+             "tagline": "Try the agent on real jobs, for as long as you like",
+             "features": ["Up to 3 applies a day, 10 a week, 30 a month", "Naukri and Indeed India", "Tailored headline and cover note per job",
+                          "In-app and email alerts when your help is needed", "Application tracker with proof screenshots", "Answer memory: asked once, reused forever"]},
+    "trial": {"name": "Premium trial", "price_inr": 0, "daily_cap": 10, "weekly_cap": None, "monthly_cap": 200, "careers_daily_cap": 0, "days": 7, "trial_of": "premium",
+              "tagline": "Everything in Premium, free for 7 days, no card needed",
+              "features": ["All Premium features for one week", "Up to 10 applies a day", "WhatsApp alerts", "Company career sites (ask-before-submit)", "Switches to Free automatically unless you upgrade"]},
+    "premium": {"name": "Premium", "price_inr": 1000, "daily_cap": 10, "weekly_cap": None, "monthly_cap": 200, "careers_daily_cap": 0, "days": 30,
+                "tagline": "For an active search on the big portals",
+                "features": ["Up to 10 applies a day, 200 a month", "Naukri, Indeed India and more Indian portals as they are added", "Company career sites with ask-before-submit",
+                             "WhatsApp and email alerts for OTPs, checks and questions", "Fresh job discovery every 2 hours", "Tailored headline and cover note per job",
+                             "Proof screenshot and reference for every application", "Answer memory and per-portal skills"]},
+    "professional": {"name": "Professional", "price_inr": 2000, "daily_cap": 20, "weekly_cap": None, "monthly_cap": 400, "careers_daily_cap": 0, "days": 30,
+                     "tagline": "Double the volume, with the controls a senior search needs",
+                     "features": ["Up to 20 applies a day, 400 a month", "Everything in Premium", "Pair two browsers (home and work laptop)",
+                                  "Unlimited custom search keywords and company lists", "Weekly progress report by email", "Priority support on WhatsApp"]},
+    "champion": {"name": "Champion", "price_inr": 3000, "daily_cap": 20, "weekly_cap": None, "monthly_cap": 600, "careers_daily_cap": 10, "days": 30, "tailored_resume": True,
+                 "tagline": "Portals plus company career sites, with a resume customised for each role",
+                 "features": ["Up to 20 applies a day on job portals", "Up to 10 applies a day on company career sites", "600 applies a month",
+                              "AI-customised resume for every application, matched to the JD", "Target-company watchlist with alerts for new openings",
+                              "Everything in Professional", "Onboarding call with the founder", "Early access to new portals and countries"]},
 }
+PAID_PLANS = ("premium", "professional", "champion")
 # Portals the extension may act on, and defaults. Users can switch each one off.
 PORTALS = {
     "naukri": {"name": "Naukri", "hosts": ["www.naukri.com"], "default": True, "search": "https://www.naukri.com/{kw}-jobs-in-{loc}?experience={exp}"},

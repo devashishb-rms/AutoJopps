@@ -43,7 +43,7 @@ class ToggleBody(BaseModel):
 def agent_toggle(body: ToggleBody, user: User = Depends(current_user), db: Session = Depends(get_db)):
     u = db.get(User, user.id)
     if body.enabled and not active_sub(db, u.id):
-        raise HTTPException(400, "start the free trial or choose a plan first")
+        raise HTTPException(400, "choose a plan first (Free works without a card)")
     if body.enabled and u.onboarding_step < 5:
         raise HTTPException(400, "finish setup first")
     u.agent_enabled = body.enabled
@@ -190,7 +190,7 @@ def require_admin(user: User = Depends(current_user)):
 def admin_stats(user: User = Depends(require_admin), db: Session = Depends(get_db)):
     users = db.query(User).count()
     subs = db.query(Subscription).filter_by(status="active").all()
-    paid = [s for s in subs if s.plan == "pro"]
+    paid = [s for s in subs if PLANS.get(s.plan, {}).get("price_inr")]
     mrr = sum(PLANS[s.plan]["price_inr"] for s in subs if s.plan in PLANS)
     apps = dict(db.query(Application.state, func.count(Application.id)).group_by(Application.state).all())
     submitted = sum(v for k, v in apps.items() if k in ("submitted", "viewed", "in_process", "shortlisted", "rejected"))
@@ -199,6 +199,9 @@ def admin_stats(user: User = Depends(require_admin), db: Session = Depends(get_d
     devices = db.query(Device).filter_by(revoked=False).count()
     online = db.query(Device).filter(Device.revoked == False, Device.last_seen >= datetime.utcnow() - timedelta(minutes=3)).count()  # noqa: E712
     by_portal = dict(db.query(Job.portal, func.count(Application.id)).join(Application, Application.job_id == Job.id).filter(Application.state.in_(("submitted", "viewed", "in_process", "shortlisted", "rejected"))).group_by(Job.portal).all())
-    return {"users": users, "active_subscriptions": len(subs), "paid_subscriptions": len(paid), "trials": len(subs) - len(paid), "mrr_inr": mrr, "net_mrr_inr": round(mrr / 1.18 * 0.98),
+    by_plan = {}
+    for x in subs:
+        by_plan[x.plan] = by_plan.get(x.plan, 0) + 1
+    return {"users": users, "active_subscriptions": len(subs), "paid_subscriptions": len(paid), "trials": len(subs) - len(paid), "by_plan": by_plan, "mrr_inr": mrr, "net_mrr_inr": round(mrr / 1.18 * 0.98),
             "applications": apps, "submitted_total": submitted, "submitted_by_portal": by_portal, "model_cost_inr": round(COST_LOG["inr"], 2), "model_calls": COST_LOG["calls"],
             "cost_per_application_inr": round(COST_LOG["inr"] / submitted, 2) if submitted else None, "hitl_last_24h": hitl, "devices": devices, "devices_online": online, "modes": settings.modes()}

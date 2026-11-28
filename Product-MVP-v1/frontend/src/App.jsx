@@ -25,6 +25,8 @@ export default function App() {
   const ctx = { user, refresh, cfg, toast: setToast }
   if (!user) return <Ctx.Provider value={ctx}><Routes><Route path="*" element={<Login />} /></Routes>{toast && <div className="toast">{toast}</div>}</Ctx.Provider>
   const onboarded = user.onboarding_step >= 7
+  let pendingPlan = null; try { pendingPlan = sessionStorage.getItem('aj_plan') } catch {}
+  if (pendingPlan) { try { sessionStorage.removeItem('aj_plan') } catch {}; if (location.pathname !== '/app/plans') { setTimeout(() => nav('/app/plans?plan=' + encodeURIComponent(pendingPlan)), 0) } }
   return (
     <Ctx.Provider value={ctx}>
       <div className="shell">
