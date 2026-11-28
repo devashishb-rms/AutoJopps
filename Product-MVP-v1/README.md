@@ -2,7 +2,7 @@
 
 **AutoJopps** (auto-J-opps) = **Automated New Job Opportunities and Smooth Job-Search Operations and Job Hops**: receive frequent new job opportunities through automated, fast job applies. Also called AutoJobOpps.
 
-MVP-v1 is the real product: an AI job-application agent for India's tech professionals that applies on **Naukri, Indeed India and company career sites** from the user's **own Chrome** through the AutoJopps extension (the user stays signed in to the portals with their own accounts, Google sign-in included), pauses for the human only when needed, tracks everything with proof, and learns the user's answers.
+MVP-v1 is the real product: an AI job-application agent for India's tech professionals that applies on **Naukri, Indeed India, IIMJobs and company career sites** from the user's **own Chrome** through the AutoJopps extension (the user stays signed in to the portals with their own accounts, Google sign-in included), pauses for the human only when needed, tracks everything with proof, and learns the user's answers.
 
 This repository folder is the **control plane + web app**. The two companion folders are `chrome-extension/` (the executor that runs in the user's browser) and `website/` (marketing site). The three talk through the contract in `CONTRACT.md` (copied here as `docs/CONTRACT.md`).
 ## Plans and Razorpay
@@ -36,6 +36,7 @@ Then load `../chrome-extension` as an unpacked extension (chrome://extensions â†
 | JobHub (built-in test portal at `/portal/`) | yes | full flow incl. login, OTP, questions, human check | automated end-to-end test |
 | Naukri | search pages | Apply / Quick apply + chatbot questions | written from live page inspection; **first runs supervised** |
 | Indeed India | search pages | Indeed Apply (smartapply) multi-step; company-site applies routed by your setting | written from live page inspection; **first runs supervised** |
+| IIMJobs | search pages (React job data, 50/page) | one-click Apply (immediate submit; approval asked before the click) | calibrated live 28 Nov 2026; on by default |
 | Company career sites (Greenhouse, Lever, Workable, generic) | via Indeed/Naukri external links | label-based fill + model field mapping; approval before submit by default | best effort |
 | TimesJobs | search pages | best effort | optional, off by default |
 

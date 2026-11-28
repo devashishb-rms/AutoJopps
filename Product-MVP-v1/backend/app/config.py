@@ -128,6 +128,7 @@ def price_total_inr(plan: str) -> int:
 PORTALS = {
     "naukri": {"name": "Naukri", "hosts": ["www.naukri.com"], "default": True, "search": "https://www.naukri.com/{kw}-jobs-in-{loc}?experience={exp}"},
     "indeed": {"name": "Indeed India", "hosts": ["in.indeed.com", "smartapply.indeed.com"], "default": True, "search": "https://in.indeed.com/jobs?q={kw}&l={loc}&fromage=7"},
+    "iimjobs": {"name": "IIMJobs", "hosts": ["www.iimjobs.com"], "default": True, "search": "https://www.iimjobs.com/search/{kw}-jobs-{loc}"},
     "timesjobs": {"name": "TimesJobs", "hosts": ["www.timesjobs.com"], "default": False, "search": "https://www.timesjobs.com/candidate/job-search.html?searchType=personalizedSearch&from=submit&txtKeywords={kw}&txtLocation={loc}"},
     "careers": {"name": "Company career sites (Greenhouse, Lever, Workable, generic)", "hosts": ["boards.greenhouse.io", "job-boards.greenhouse.io", "jobs.lever.co", "apply.workable.com"], "default": True, "search": ""},
     "jobhub": {"name": "JobHub (built-in test portal)", "hosts": ["localhost"], "default": False, "search": "{base}/portal/"},

@@ -60,6 +60,41 @@ with sync_playwright() as pw:
                 return p
         return None
 
+    # Headless Chrome sometimes hides tabs the extension opened from Playwright. Fall back to driving them through the
+    # service worker (chrome.tabs + chrome.scripting), which is what a human would do in that tab.
+    def sw_tabs():
+        try:
+            return sw.evaluate("chrome.tabs.query({}).then(ts => ts.map(t => ({id: t.id, url: t.url})))")
+        except Exception:
+            return []
+
+    def sw_run(tab_id, js):
+        return sw.evaluate("""([id, code]) => chrome.scripting.executeScript({target: {tabId: id}, world: 'MAIN', func: (c) => { try { return (0, eval)(c); } catch (e) { return 'ERR ' + e; } }, args: [code]}).then(r => r && r[0] && r[0].result)""", [tab_id, js])
+
+    def human_via_sw():
+        for t in sw_tabs():
+            u = t["url"] or ""
+            if "/portal/login" in u:
+                time.sleep(1.5)
+                r = sw_run(t["id"], f"(() => {{ const e = document.querySelector('#email'); if (!e) return 'no-form'; e.value = {json.dumps(EMAIL)}; document.querySelector('#password').value = 'demo'; document.querySelector('#login-btn').click(); return 'ok'; }})()")
+                print("  human (via sw): signed in ->", r); return True
+            if "/portal/otp" in u:
+                time.sleep(1.5)
+                otp = httpx.get(B + "/portal/_demo/last-otp", params={"email": EMAIL}).json()["otp"]
+                r = sw_run(t["id"], f"(() => {{ const e = document.querySelector('#otp'); if (!e) return 'no-form'; e.value = '{otp}'; document.querySelector('#otp-btn').click(); return 'ok'; }})()")
+                print("  human (via sw): otp ->", r); return True
+            if "/portal/check" in u:
+                time.sleep(1.5)
+                r = sw_run(t["id"], "(() => { const w = document.querySelector('#captcha-word'); if (!w || document.querySelector('#app-ref')) return 'no-captcha'; document.querySelector('#captcha').value = w.textContent.trim(); document.querySelector('#check-btn').click(); return 'ok'; })()")
+                print("  human (via sw): captcha ->", r); return True
+            if "/portal/" in u:
+                r = sw_run(t["id"], """(() => { const h = document.querySelector('div[data-autojopps]'); if (!h) return null; const r = h.shadowRoot; const q = r.querySelector('.ask:not(.hidden) .q'); if (!q) return null;
+                    const inp = r.querySelector('.ask textarea, .ask input'); if (inp) inp.value = 'Yes, I led a team of 40+ engineers; not applicable otherwise.';
+                    const b = [...r.querySelectorAll('.ask button')].find(b => /Continue|Approve/.test(b.textContent)); if (!b) return 'no-button'; b.click(); return 'answered: ' + q.textContent.slice(0, 60); })()""")
+                if r:
+                    print("  human (via sw):", r); return True
+        return False
+
     t0 = time.time()
     done = False
     handled = set()
@@ -82,9 +117,9 @@ with sync_playwright() as pw:
                 print("FAILED", a)
                 break
         pg = portal_page()
-        if int(time.time()-t0) % 5 == 0:
-            print(f"  pages: {[p.url for p in ctx.pages]}")
         if not pg:
+            if cur and cur[0]["state"] in ("needs_human", "awaiting_approval"):
+                human_via_sw()
             continue
         if id(pg) not in handled:
             handled.add(id(pg))

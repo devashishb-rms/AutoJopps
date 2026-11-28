@@ -1,6 +1,7 @@
 """Extension API: pairing, heartbeat, work loop (discover / apply), events, model-backed assist.
 The Chrome extension is the executor; this service is the planner and the system of record."""
 import base64
+import re
 import hashlib
 import json
 import random
@@ -191,6 +192,9 @@ def build_searches(u: User, prefs: dict, portal: str):
                 url = f"https://in.indeed.com/jobs?q={quote_plus(kw)}&l={quote_plus(loc)}&fromage={st['fresh_days']}"
             elif portal == "timesjobs":
                 url = PORTALS["timesjobs"]["search"].format(kw=quote_plus(kw), loc=quote_plus(loc))
+            elif portal == "iimjobs":
+                slug = lambda s: "-".join(re.sub(r"[^a-z0-9 ]", " ", s.lower().replace("&", "and")).split())
+                url = PORTALS["iimjobs"]["search"].format(kw=slug(kw), loc=slug(loc))
             elif portal == "jobhub":
                 url = settings.BASE_URL + "/portal/"
             else:

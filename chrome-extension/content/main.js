@@ -16,6 +16,7 @@
     if (host === "www.naukri.com" && a.naukri) return a.naukri;
     if ((host === "in.indeed.com" || host === "smartapply.indeed.com") && a.indeed) return a.indeed;
     if (host === "www.timesjobs.com" && a.timesjobs) return a.timesjobs;
+    if (host === "www.iimjobs.com" && a.iimjobs) return a.iimjobs;
     if (/greenhouse\.io$|lever\.co$|workable\.com$/.test(host) && a.careers) return a.careers;
     if (host === "localhost:8000" && a.jobhub) return a.jobhub;
     return a.careers || null;

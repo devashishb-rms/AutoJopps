@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AutoJopps",
-  "description": "AutoJopps in-browser agent: discovers jobs and applies on Naukri, Indeed, TimesJobs and career sites, pausing for you whenever a human is needed.",
+  "description": "AutoJopps in-browser agent: discovers jobs and applies on Naukri, Indeed, IIMJobs, TimesJobs and career sites, pausing for you whenever a human is needed.",
   "version": "0.1.0",
   "minimum_chrome_version": "116",
   "icons": {
@@ -21,6 +21,7 @@
     "https://www.naukri.com/*",
     "https://in.indeed.com/*",
     "https://smartapply.indeed.com/*",
+    "https://www.iimjobs.com/*",
     "https://www.timesjobs.com/*",
     "https://boards.greenhouse.io/*",
     "https://job-boards.greenhouse.io/*",
@@ -48,18 +49,48 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.naukri.com/*"],
-      "js": ["content/common.js", "content/adapters/naukri.js", "content/main.js"],
+      "matches": [
+        "https://www.naukri.com/*"
+      ],
+      "js": [
+        "content/common.js",
+        "content/adapters/naukri.js",
+        "content/main.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://in.indeed.com/*", "https://smartapply.indeed.com/*"],
-      "js": ["content/common.js", "content/adapters/indeed.js", "content/main.js"],
+      "matches": [
+        "https://in.indeed.com/*",
+        "https://smartapply.indeed.com/*"
+      ],
+      "js": [
+        "content/common.js",
+        "content/adapters/indeed.js",
+        "content/main.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.timesjobs.com/*"],
-      "js": ["content/common.js", "content/adapters/timesjobs.js", "content/main.js"],
+      "matches": [
+        "https://www.iimjobs.com/*"
+      ],
+      "js": [
+        "content/common.js",
+        "content/adapters/iimjobs.js",
+        "content/main.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.timesjobs.com/*"
+      ],
+      "js": [
+        "content/common.js",
+        "content/adapters/timesjobs.js",
+        "content/main.js"
+      ],
       "run_at": "document_idle"
     },
     {
@@ -69,12 +100,22 @@
         "https://jobs.lever.co/*",
         "https://apply.workable.com/*"
       ],
-      "js": ["content/common.js", "content/adapters/careers.js", "content/main.js"],
+      "js": [
+        "content/common.js",
+        "content/adapters/careers.js",
+        "content/main.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["http://localhost:8000/portal/*"],
-      "js": ["content/common.js", "content/adapters/jobhub.js", "content/main.js"],
+      "matches": [
+        "http://localhost:8000/portal/*"
+      ],
+      "js": [
+        "content/common.js",
+        "content/adapters/jobhub.js",
+        "content/main.js"
+      ],
       "run_at": "document_idle"
     }
   ]
