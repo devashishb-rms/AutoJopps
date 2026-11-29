@@ -6,7 +6,8 @@
  *            date_posted, job_tag_N; job id = trailing digits of /j/<slug>-<id>. Pagination: "Next" button (not used; 50 cards/page).
  *  apply:    /j/<slug>-<id> -> h1 title, "<title> - <company> | iimjobs.com", "Apply" button (two copies: header + sticky).
  *            IMPORTANT: Apply is ONE CLICK and immediate: no review step; the site redirects to /job/applied?ref=jd&jobId=<id>
- *            ("Your application has been submitted successfully!") and the button becomes a disabled "Applied".
+ *            ("Your application has been submitted successfully!") and the button becomes a disabled "Applied". The applied page
+ *            opens a profile drawer (seen: "Sync with LinkedIn" / Not Now; 2-step salary-breakdown survey / Finish this later).
  *            Signed out, Apply opens a "Login to your account" modal (OTP / Google / Apple) and the click is REPLAYED after login,
  *            so we never click Apply while signed out: sign-in hand-off first, approval (if enabled) before the click.
  *            Signed-in markers: header [data-testid="notification_icon"] / "chat_icon"; signed-out: a "Register" button.
@@ -21,7 +22,8 @@
   const loginModal = () => !!A.byText("h1, h2, h3, h4, p, div", /login to your account|welcome back/i) && !!A.q("input[placeholder*='Email' i], input[placeholder*='Mobile' i]");
   const signedIn = () => !!A.q('header [data-testid="notification_icon"], header [data-testid="chat_icon"]') || (!A.byText("header a, header button", /^register$/i) && !loginModal());
   const appliedPage = () => /\/job\/applied/.test(location.pathname) || /application has been submitted successfully/i.test(A.pageText().slice(0, 3000));
-  const companyFromTitle = () => { const m = /^(.*?)\s+-\s+(.*?)\s*\|\s*iimjobs/i.exec(document.title || ""); return m ? m[2].trim() : ""; };
+  // document.title is "<job title> - <company> | iimjobs.com"; job titles themselves contain " - ", so take the last segment.
+  const companyFromTitle = () => { const t = (document.title || "").split("|")[0]; const i = t.lastIndexOf(" - "); return i > 0 ? t.slice(i + 3).trim() : ""; };
 
   /** The cards are React components; the nearest fiber with a `jobData` prop carries the full job record
    *  (companyData.companyName, min/max exp, minSal/maxSal, locations, tags, applied, applyUrl for external applies). */
@@ -148,9 +150,14 @@
     return { state: "submitted", note: "submission confirmed by user" };
   }
 
-  /** The post-apply page opens a "Sync with LinkedIn" drawer; decline it so the tab stays clean. */
+  /** The post-apply page opens a profile drawer ("Sync with LinkedIn" -> Not Now; salary-breakdown survey -> Finish this later);
+   *  decline it so the tab stays clean. Profile questions are the user's to answer, not ours. */
   async function dismissDrawer() {
-    try { const b = A.byText("button", /^not now$/i); if (b) { await A.click(b); await A.sleep(400); } } catch { /* ignore */ }
+    try {
+      await A.sleep(800);
+      const b = A.byText("button", /^(not now|finish this later|skip|maybe later)$/i) || A.q(".MuiDrawer-paper button[aria-label='Close'], .MuiDrawer-paper button[aria-label='close']");
+      if (b) { await A.click(b); await A.sleep(400); }
+    } catch { /* ignore */ }
   }
 
   A.adapters.iimjobs = { discover, apply };
